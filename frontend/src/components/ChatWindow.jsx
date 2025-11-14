@@ -21,13 +21,21 @@ export default function ChatWindow({ userName, friendSocketId }) {
     } = useChatConnection({ userName, friendSocketId });
 
     useEffect(() => {
-        notifyTyping(text);
-    }, [text, notifyTyping]);
+        return () => {
+            notifyTyping('');
+        };
+    }, [notifyTyping]);
 
     const handleSend = () => {
         if (sendMessage(text)) {
             setText('');
         }
+    };
+
+    const handleInputChange = (event) => {
+        const nextText = event.target.value;
+        setText(nextText);
+        notifyTyping(nextText);
     };
 
     const handleKeyDown = (event) => {
@@ -57,7 +65,7 @@ export default function ChatWindow({ userName, friendSocketId }) {
             />
             <MessageComposer
                 text={text}
-                onChange={(event) => setText(event.target.value)}
+                onChange={handleInputChange}
                 onSend={handleSend}
                 onKeyDown={handleKeyDown}
                 disabled={!friendSocketId}

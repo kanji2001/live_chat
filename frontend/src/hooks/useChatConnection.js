@@ -34,6 +34,7 @@ export function useChatConnection({ userName, friendSocketId }) {
     const socketRef = useRef(null);
     const bottomRef = useRef(null);
     const typingTimer = useRef(null);
+    const incomingTypingTimer = useRef(null);
 
     const [mySocketId, setMySocketId] = useState('');
     const [messages, setMessages] = useState([]);
@@ -69,6 +70,8 @@ export function useChatConnection({ userName, friendSocketId }) {
             if (socketId === friendSocketId) {
                 setIsFriendOnline(true);
                 setLastSeen(null);
+                setIsFriendTyping(false);
+                clearTimeout(incomingTypingTimer.current);
             }
         };
 
@@ -77,6 +80,8 @@ export function useChatConnection({ userName, friendSocketId }) {
             if (socketId === friendSocketId) {
                 setIsFriendOnline(false);
                 setLastSeen(ts || Date.now());
+                setIsFriendTyping(false);
+                clearTimeout(incomingTypingTimer.current);
             }
         };
 
@@ -135,12 +140,17 @@ export function useChatConnection({ userName, friendSocketId }) {
         const handleTyping = ({ from } = {}) => {
             if (from && from === friendSocketId) {
                 setIsFriendTyping(true);
+                clearTimeout(incomingTypingTimer.current);
+                incomingTypingTimer.current = setTimeout(() => {
+                    setIsFriendTyping(false);
+                }, 2000);
             }
         };
 
         const handleStopTyping = ({ from } = {}) => {
             if (from && from === friendSocketId) {
                 setIsFriendTyping(false);
+                clearTimeout(incomingTypingTimer.current);
             }
         };
 
@@ -156,6 +166,7 @@ export function useChatConnection({ userName, friendSocketId }) {
 
         return () => {
             clearTimeout(typingTimer.current);
+            clearTimeout(incomingTypingTimer.current);
             ws.off('connect', handleConnect);
             ws.off('presenceSnapshot', handlePresenceSnapshot);
             ws.off('userOnline', handleUserOnline);
@@ -196,7 +207,12 @@ export function useChatConnection({ userName, friendSocketId }) {
         [friendSocketId]
     );
 
-    useEffect(() => () => clearTimeout(typingTimer.current), []);
+    useEffect(() => {
+        return () => {
+            clearTimeout(typingTimer.current);
+            clearTimeout(incomingTypingTimer.current);
+        };
+    }, []);
 
     const sendMessage = useCallback(
         (text) => {
